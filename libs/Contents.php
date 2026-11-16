@@ -308,6 +308,8 @@ Class Contents
         // 这里，若图片已获取长宽基础信息，则直接计算后输出
         $attrAddOnA = '';
         $attrAddOnFigure = '';
+        $width = 0;
+        $height = 0;
         $matches;
         if (strpos($src_ori, 'vwid') != false) {
             preg_match("/vwid=(\d{0,5})/i", $src_ori, $matches);
@@ -337,12 +339,18 @@ Class Contents
             $attrAddOnA .= ' class="lazyload-container" ';
         }
 
+        // 已知尺寸时输出 width/height，减少浏览器布局偏移
+        $sizeAttr = '';
+        if ($width > 0 && $height > 0) {
+            $sizeAttr = ' width="'.(int)$width.'" height="'.(int)$height.'"';
+        }
+
         // 使用浏览器原生的懒加载方法
         if (!self::$photoMode && Helper::options()->lazyload == '1' && $setting['browserLevelLoadingLazy']) {
             $classList .= ' browserlevel-lazy';
-            $img = '<img class="'.$classList.'" alt="'.$match[2].'" src="'.$src_ori.'" loading="lazy">';
+            $img = '<img class="'.$classList.'" alt="'.$match[2].'"'.$sizeAttr.' src="'.$src_ori.'" loading="lazy">';
         } else {
-            $img = $placeholder.'<img class="'.$classList.'" alt="'.$match[2].'" data-src="'.$src_ori.'" src="'.$src.'">';
+            $img = $placeholder.'<img class="'.$classList.'" alt="'.$match[2].'"'.$sizeAttr.' data-src="'.$src_ori.'" src="'.$src.'">';
         }
 
         if (!self::$photoMode) {

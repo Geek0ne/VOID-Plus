@@ -7,6 +7,7 @@
 require_once 'libs/IP.php';
 require_once 'libs/ParseAgent.php';
 require_once 'libs/ParseImg.php';
+require_once 'libs/Subscribe.php';
 
 
 /**
@@ -56,6 +57,9 @@ class VOIDPlus_Action extends Typecho_Widget implements Widget_Interface_Do
         $this->on($this->request->is('getimginfo'))->voidplus_img_info();
         $this->on($this->request->is('getsingleimginfo'))->voidplus_single_img_info();
         $this->on($this->request->is('cleanimginfo'))->voidplus_clean_img_info();
+        $this->on($this->request->is('subscribe'))->subscribe();
+        $this->on($this->request->is('unsubscribe'))->unsubscribe();
+        $this->on($this->request->is('flushmails'))->flushMails();
         
         //$this->response->goBack();
     }
@@ -155,6 +159,57 @@ class VOIDPlus_Action extends Typecho_Widget implements Widget_Interface_Do
             echo '处理完毕。<br>';
         else
             echo '解析尚未完成，请刷新继续处理...<br>';
+    }
+
+    /**
+     * 订阅邮箱
+     */
+    private function subscribe()
+    {
+        header('Content-type:text/html; charset=UTF-8');
+        $email = isset($_POST['email']) ? $_POST['email'] : '';
+        $result = VOIDPlus_Subscribe::subscribe($email);
+        echo json_encode(array(
+            'code' => (strpos((string)$result, '失败') === false && strpos((string)$result, '不正确') === false) ? 200 : 400,
+            'msg' => $result
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * 退订
+     */
+    private function unsubscribe()
+    {
+        header('Content-type:text/html; charset=UTF-8');
+        // 退订链接形如 /action/void?unsubscribe=<token>
+        $token = isset($_GET['unsubscribe']) ? $_GET['unsubscribe'] : '';
+        if ($token === '' && isset($_GET['token'])) {
+            $token = $_GET['token'];
+        }
+        $ok = VOIDPlus_Subscribe::unsubscribe($token);
+        echo json_encode(array(
+            'code' => $ok ? 200 : 404,
+            'msg' => $ok ? '退订成功' : '退订链接无效'
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * 发送待发邮件（管理员）
+     */
+    private function flushMails()
+    {
+        header('Content-type:text/html; charset=UTF-8');
+        Typecho_Widget::widget('Widget_User')->to($user);
+        if (!$user->have() || !$user->hasLogin()) {
+            echo json_encode(array('code' => 403, 'msg' => '需要管理员权限'), JSON_UNESCAPED_UNICODE);
+            return;
+        }
+        $result = VOIDPlus_Subscribe::flush(20);
+        echo json_encode(array(
+            'code' => 200,
+            'msg' => '已发送 ' . $result['ok'] . ' 封，失败 ' . $result['fail'] . ' 封',
+            'data' => $result
+        ), JSON_UNESCAPED_UNICODE);
     }
 
     private function vote_comment()

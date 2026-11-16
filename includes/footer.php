@@ -25,6 +25,9 @@ $setting = $GLOBALS['VOIDPlusSetting'];
                     </p>
                     <?php endif; ?>
                     <p><?php echo $setting['footer']; ?></p>
+                    <?php if(Utils::isPluginAvailable('VOIDPlus') && class_exists('VOIDPlus_Plugin')): ?>
+                        <?php echo VOIDPlus_Plugin::renderSubscribeBox(); ?>
+                    <?php endif; ?>
                 </section>
                 <?php $footerLicense = Utils::getLicenseHtml($setting['license']); ?>
                 <?php if(!empty($footerLicense)): ?>

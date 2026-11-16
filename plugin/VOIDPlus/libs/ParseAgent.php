@@ -16,8 +16,9 @@ class ParseAgent
         'Unkown' => '<i class="bi bi-unknown"></i>'
     );
 
-    // 获取浏览器信息
-    static public function getBrowser($agent)
+    // 获取浏览器名称（纯文本，不含图标）
+    // 统计表等需要直接展示名称的地方使用这个方法
+    static public function getBrowserName($agent)
     {
         $browser = 'Unkown';
 
@@ -46,6 +47,14 @@ class ParseAgent
         } else{
             $browser = 'Unkown';
         }
+
+        return $browser;
+    }
+
+    // 获取浏览器信息（含图标）
+    static public function getBrowser($agent)
+    {
+        $browser = self::getBrowserName($agent);
 
         if (array_key_exists($browser, self::$browserIcon))
             $browser = self::$browserIcon[$browser];

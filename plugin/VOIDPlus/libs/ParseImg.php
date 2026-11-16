@@ -42,32 +42,98 @@ Class VOIDPlus_ParseImgInfo
         foreach ($imgArr as $v) {
             $src = $v->src;
 
-            if (strpos($src, 'vwid') !== false) {
-                $result[2]++;
-                continue; // 已经处理过该图片
+            // 后台上传的附件地址本身已带尺寸标记，此时不必再取尺寸，
+            // 但仍要判断有没有 WebP 副本，否则附件永远得不到 <picture> 改写。
+            $hasSize = strpos($src, 'vwid') !== false;
+            $clean = $hasSize ? preg_replace('/#vwid=\d*&vhei=\d*/i', '', $src) : $src;
+
+            if (!$hasSize) {
+                $size = self::GetImageSize($clean);
+                if ($size == false) {
+                    $result[3]++;
+                    continue; // 该图片获取失败
+                }
+                $src_new = $clean.'#vwid='.$size['width'].'&vhei='.$size['height'];
+                // 更新原文章数据
+                $content = str_replace($clean, $src_new, $content);
+            } else {
+                $src_new = $src;
             }
 
-            $size = self::GetImageSize($src);
-            if ($size == false) {
-                $result[3]++;
-                continue; // 该图片获取失败
+            // 若同目录存在 WebP 副本，把图片改写成 <picture>，浏览器自动取更小的格式。
+            // 正文里的地址此时已带上尺寸标记，匹配时必须用 $src_new，否则改写不生效。
+            $webpUrl = self::getWebPUrl($clean);
+            if ($webpUrl && strpos($content, 'srcset="' . $webpUrl . '"') === false) {
+                $content = self::replaceWithPicture($content, $src_new, $webpUrl, isset($v->alt) ? (string)$v->alt : '');
+                $result[1]++;
+            } elseif ($hasSize) {
+                $result[2]++; // 已处理过且没有 WebP 副本
             }
 
-            $src_new = $src.'#vwid='.$size['width'].'&vhei='.$size['height'];
-            echo $src .' => '. $src_new.'<br>'.PHP_EOL;
-
-            // 更新原文章数据
-            $content = str_replace($src, $src_new, $content);
             $db->query($db->update('table.contents')
                 ->rows(array('text' => $content))
                 ->where('cid = ?',  $cid));
-            $result[1]++;
 
             if (++$GLOBALS['ImgParsed'] >= $limit)
                 return $result;
         }
 
         return $result;
+    }
+
+    /**
+     * 取图片对应的 WebP 副本地址
+     *
+     * 只处理本站上传目录下的图片，且副本确实存在时才返回。
+     *
+     * @param string $src 图片地址
+     * @return string|false
+     */
+    public static function getWebPUrl($src)
+    {
+        $path = parse_url($src, PHP_URL_PATH);
+        if (!$path || strpos($path, '/usr/uploads/') === false) {
+            return false;
+        }
+        $file = __TYPECHO_ROOT_DIR__ . $path;
+        $webp = preg_replace('/\.(jpe?g|png)$/i', '.webp', $file);
+        if ($webp === $file || !file_exists($webp)) {
+            return false;
+        }
+        $options = Helper::options();
+        return rtrim($options->siteUrl, '/') . substr($webp, strlen(__TYPECHO_ROOT_DIR__));
+    }
+
+    /**
+     * 把正文里的图片写法替换成 <picture>
+     *
+     * 同时兼容 Markdown 的 ![alt](url) 与内嵌的 <img> 标签。
+     */
+    private static function replaceWithPicture($content, $src, $webpUrl, $alt)
+    {
+        $source = '<source srcset="' . $webpUrl . '" type="image/webp">';
+        $quoted = preg_quote($src, '/');
+
+        // Markdown 写法
+        $content = preg_replace_callback(
+            '/!\[[^\]]*\]\(\s*' . $quoted . '\s*\)/',
+            function ($m) use ($source, $src, $alt) {
+                return '<picture>' . $source . '<img src="' . $src . '" alt="' . $alt . '"></picture>';
+            },
+            $content, 1, $count);
+
+        // 已经是 <picture> 就不要再套一层
+        if ($count > 0) {
+            return $content;
+        }
+
+        // HTML 写法
+        return preg_replace_callback(
+            '/<img([^>]*?)src=["\']' . $quoted . '["\']([^>]*?)>/i',
+            function ($m) use ($source, $src) {
+                return '<picture>' . $source . '<img' . $m[1] . 'src="' . $src . '"' . $m[2] . '></picture>';
+            },
+            $content, 1);
     }
 
     /**

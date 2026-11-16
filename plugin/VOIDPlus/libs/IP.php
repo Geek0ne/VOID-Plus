@@ -27,6 +27,11 @@ class IPLocation_IP
         {
             self::init();
         }
+        if (self::$fp === FALSE)
+        {
+            // IP 库为可选组件，未随发行包提供时不做属地解析
+            return 'N/A';
+        }
         $nip2 = pack('N', ip2long($nip));
         $tmp_offset = (int)$ipdot[0] * 4;
         $start      = unpack('Vlen', self::$index[$tmp_offset] . self::$index[$tmp_offset + 1] . self::$index[$tmp_offset + 2] . self::$index[$tmp_offset + 3]);
@@ -53,11 +58,19 @@ class IPLocation_IP
     {
         if (self::$fp === NULL)
         {
+            $file = __DIR__ . '/17monipdb.dat';
+            if (!file_exists($file))
+            {
+                // 库文件为可选组件，缺失时降级，不影响插件其余功能
+                self::$fp = FALSE;
+                return;
+            }
             self::$ip = new self();
-            self::$fp = fopen(__DIR__ . '/17monipdb.dat', 'rb');
+            self::$fp = fopen($file, 'rb');
             if (self::$fp === FALSE)
             {
-                throw new Exception('Invalid 17monipdb.dat file!');
+                self::$fp = FALSE;
+                return;
             }
             self::$offset = unpack('Nlen', fread(self::$fp, 4));
             if (self::$offset['len'] < 4)
@@ -69,7 +82,7 @@ class IPLocation_IP
     }
     public function __destruct()
     {
-        if (self::$fp !== NULL)
+        if (self::$fp !== NULL && self::$fp !== FALSE)
         {
             fclose(self::$fp);
         }

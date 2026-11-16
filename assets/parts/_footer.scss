@@ -45,3 +45,74 @@ footer{
         }
     }
 }
+
+.void-subscribe {
+    margin: 1.2rem auto 0;
+    padding: 1.1rem 1.2rem;
+    max-width: 460px;
+    text-align: center;
+    border: 1px solid $borderColor;
+    border-radius: 14px;
+    .theme-dark & {
+        border-color: $td-borderColor;
+    }
+    h3 {
+        margin: 0 0 .3rem;
+        font-size: 1rem;
+        font-weight: 700;
+        color: $textColor;
+        .theme-dark & {
+            color: $td-textColor-light;
+        }
+    }
+    p {
+        margin: 0 0 .8rem;
+        font-size: .8rem;
+        color: $fadeColor;
+        .theme-dark & {
+            color: $td-textColor-dark;
+        }
+    }
+    form {
+        display: flex;
+        gap: .5rem;
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: .5rem .8rem;
+            border: 1px solid $borderColor;
+            border-radius: 8px;
+            outline: none;
+            font-size: .85rem;
+            color: $textColor;
+            background: transparent;
+            .theme-dark & {
+                border-color: $td-borderColor;
+                color: $td-textColor-light;
+            }
+            &:focus {
+                border-color: $titleHoverColor;
+            }
+        }
+        button {
+            flex: none;
+            padding: .5rem 1.1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: .85rem;
+            color: #fff;
+            background: $titleHoverColor;
+            transition: opacity .2s ease;
+            &:hover {
+                opacity: .88;
+            }
+        }
+    }
+    .void-subscribe-msg {
+        min-height: 1.2rem;
+        margin-top: .5rem;
+        font-size: .78rem;
+        color: $titleHoverColor;
+    }
+}

@@ -12,6 +12,9 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 require_once('libs/WordCount.php');
 require_once('libs/IP.php');
 require_once('libs/ParseImg.php');
+require_once('libs/Revision.php');
+require_once('libs/Stats.php');
+require_once('libs/Subscribe.php');
 
 class VOIDPlus_Plugin implements Typecho_Plugin_Interface
 {
@@ -131,8 +134,22 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
             }
         }
 
+        /** 文章修订历史 */
+        VOIDPlus_Revision::createTable();
+        // 快照必须在写库前抓旧正文，filter 回调要原样返回内容
+        Typecho_Plugin::factory('Widget_Contents_Post_Edit')->write = array('VOIDPlus_Plugin', 'snapshotRevision');
+        Typecho_Plugin::factory('Widget_Contents_Page_Edit')->write = array('VOIDPlus_Plugin', 'snapshotRevision');
+
+        /** 访问明细与统计 */
+        VOIDPlus_Stats::createTable();
+
+        /** 邮件订阅 */
+        VOIDPlus_Subscribe::createTable();
+
         // 添加一个面板，展示互动信息，例如评论赞踩、文章点赞
         Helper::addPanel(3, 'VOIDPlus/pages/showActivity.php', '互动', '查看访客互动', 'administrator');
+        // 访问统计面板
+        Helper::addPanel(4, 'VOIDPlus/pages/showStats.php', '访问统计', '查看访问量、热门文章与设备分布', 'administrator');
 
         // 添加投票路由，文章与评论
         Helper::addAction('void', 'VOIDPlus_Action');
@@ -154,6 +171,7 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
         Helper::removeAction('void');
         Helper::removeAction('voidplus_vote');
         Helper::removePanel(3, 'VOIDPlus/pages/showActivity.php');
+        Helper::removePanel(4, 'VOIDPlus/pages/showStats.php');
     }
     
     /**
@@ -169,6 +187,53 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
         $parseImgLimit = new Typecho_Widget_Helper_Form_Element_Text('parseImgLimit', NULL, '10', _t('单次图片处理数量上限'), 
             _t('这里是每次获取图片基础信息的数量上限。不建议设置过大的数值，太大可能导致处理超时。'));
         $form->addInput($parseImgLimit);
+
+        // 是否记录访问明细（用于访问统计）
+        $recordVisit = new Typecho_Widget_Helper_Form_Element_Radio('recordVisit',
+            array('0' => '关闭', '1' => '开启'), '1',
+            _t('记录访问明细'),
+            _t('开启后每次访问文章都会写入一条访问记录，用于统计面板。IP 只保存哈希，不保留原始地址。'));
+        $form->addInput($recordVisit);
+
+        // 访问明细保留天数
+        $keepDays = new Typecho_Widget_Helper_Form_Element_Text('keepDays', null, '90',
+            _t('访问明细保留天数'),
+            _t('超过这个天数的访问记录会被自动清理，默认 90 天。'));
+        $form->addInput($keepDays);
+
+        // 邮件订阅
+        $subscribeEnable = new Typecho_Widget_Helper_Form_Element_Radio('subscribeEnable',
+            array('0' => '关闭', '1' => '开启'), '0',
+            _t('邮件订阅'),
+            _t('开启后文章页会显示订阅框，新文章发布时给订阅者发送更新通知。需要先配置下面的 SMTP 信息。'));
+        $form->addInput($subscribeEnable);
+
+        $smtpHost = new Typecho_Widget_Helper_Form_Element_Text('smtpHost', null, '',
+            _t('SMTP 服务器'), _t('如 smtp.qq.com、smtp.163.com。'));
+        $form->addInput($smtpHost);
+
+        $smtpPort = new Typecho_Widget_Helper_Form_Element_Text('smtpPort', null, '465',
+            _t('SMTP 端口'), _t('SSL 通常为 465，STARTTLS 通常为 587。'));
+        $form->addInput($smtpPort);
+
+        $smtpUser = new Typecho_Widget_Helper_Form_Element_Text('smtpUser', null, '',
+            _t('SMTP 账号'), _t('用于登录 SMTP 的账号，通常是完整邮箱地址。'));
+        $form->addInput($smtpUser);
+
+        $smtpPass = new Typecho_Widget_Helper_Form_Element_Text('smtpPass', null, '',
+            _t('SMTP 授权码'), _t('不是登录密码，而是邮箱服务商生成的授权码。'));
+        $form->addInput($smtpPass);
+
+        $smtpFrom = new Typecho_Widget_Helper_Form_Element_Text('smtpFrom', null, '',
+            _t('发件人地址'), _t('新文章通知的落款地址，需与 SMTP 账号一致。'));
+        $form->addInput($smtpFrom);
+
+        // 图片 WebP 副本
+        $webpConvert = new Typecho_Widget_Helper_Form_Element_Radio('webpConvert',
+            array('0' => '关闭', '1' => '开启'), '1',
+            _t('生成 WebP 副本'),
+            _t('上传图片时生成同名 .webp 副本，前台用 picture 标签自动选择更小的格式。服务器缺少 GD 的 WebP 支持或 Imagick 时会自动跳过。'));
+        $form->addInput($webpConvert);
     }
     
     /**
@@ -227,6 +292,100 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
     {
         VOIDPlus_WordCount::wordCountByCid($widget->cid);
         $ret = VOIDPlus_ParseImgInfo::parse($widget->cid);
+
+        // 新文章发布时，给订阅者入队一封更新通知（不直接发信，避免拖慢发布）
+        if (isset($widget->type) && $widget->type == 'post') {
+            $options = Helper::options();
+            // 邮件里的链接用绝对地址，站内相对地址在邮件客户端里打不开
+            $link = Typecho_Router::url('post', array(
+                'cid' => (int)$widget->cid,
+                'slug' => isset($widget->slug) ? $widget->slug : '',
+                'type' => 'post'
+            ), $options->siteUrl);
+            VOIDPlus_Subscribe::notifyNewPost((string)$widget->title, $link);
+        }
+    }
+
+    /**
+     * 相关阅读：按分类与标签的共同度取相关文章
+     *
+     * 只取已发布的文章，命中标签或分类越多越靠前。
+     *
+     * @param int $cid 当前文章 cid
+     * @param int $limit 返回条数
+     * @return array
+     */
+    public static function relatedPosts($cid, $limit = 4)
+    {
+        try {
+            return self::queryRelatedPosts($cid, $limit);
+        } catch (\Exception $e) {
+            // 查询失败不能拖垮文章页
+            error_log('[VOIDPlus] relatedPosts failed: ' . $e->getMessage());
+            return array();
+        }
+    }
+
+    /**
+     * 相关阅读查询
+     *
+     * @param int $cid 当前文章 cid
+     * @param int $limit 返回条数
+     * @return array
+     */
+    private static function queryRelatedPosts($cid, $limit = 4)
+    {
+        $db = Typecho_Db::get();
+        $cid = (int)$cid;
+        $limit = max(1, min(10, (int)$limit));
+
+        $rows = $db->fetchAll($db->select('mid')->from('table.relationships')
+            ->where('cid = ?', $cid));
+        if (!count($rows)) {
+            return array();
+        }
+        $mids = array();
+        foreach ($rows as $row) {
+            $mids[] = (int)$row['mid'];
+        }
+        $mids = array_unique($mids);
+        if (!count($mids)) {
+            return array();
+        }
+
+        $related = $db->fetchAll($db->select('cid', 'COUNT(*) AS score')
+            ->from('table.relationships')
+            ->where('cid <> ?', $cid)
+            ->where('mid IN (' . implode(',', $mids) . ')')
+            ->group('cid')
+            ->order('score', Typecho_Db::SORT_DESC)
+            ->limit($limit));
+        if (!count($related)) {
+            return array();
+        }
+
+        $options = Helper::options();
+        $result = array();
+        foreach ($related as $item) {
+            // 必须取 cid，否则永久链接里的 {cid} 占位符不会被替换
+            $row = $db->fetchRow($db->select('cid', 'title', 'slug', 'type', 'created', 'text')
+                ->from('table.contents')
+                ->where('cid = ?', (int)$item['cid'])
+                ->where('status = ?', 'publish')
+                ->where('type = ?', 'post')
+                ->limit(1));
+            if (!$row) {
+                continue;
+            }
+            $text = trim(preg_replace('/\s+/u', ' ', Typecho_Common::stripTags($row['text'])));
+            $result[] = array(
+                'title' => $row['title'],
+                'permalink' => Typecho_Router::url('post', $row, $options->index),
+                'created' => (int)$row['created'],
+                'excerpt' => Typecho_Common::subStr($text, 0, 80, '...')
+            );
+        }
+        return $result;
     }
 
     /**
@@ -235,6 +394,66 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
      * @param Widget_Archive   $archive
      * @return void
      */
+    /**
+     * 文章修订记录
+     *
+     * 供主题在文末调用。插件类由自动加载器负责载入，
+     * 主题不必关心插件内部的文件结构。
+     *
+     * @param int $cid 文章 cid
+     * @param int $limit 最多返回多少条明细
+     * @return array total 为修改总次数，items 为明细
+     */
+    public static function getRevisions($cid, $limit = 5)
+    {
+        if (!class_exists('VOIDPlus_Revision')) {
+            return array('total' => 0, 'items' => array());
+        }
+        return VOIDPlus_Revision::getRevisions($cid, $limit);
+    }
+
+    /**
+     * 前台订阅框
+     *
+     * @return string HTML，空串表示不显示
+     */
+    public static function renderSubscribeBox()
+    {
+        if (!class_exists('VOIDPlus_Subscribe')) {
+            return '';
+        }
+        return VOIDPlus_Subscribe::renderBox();
+    }
+
+    /**
+     * 写库前保存旧版本快照
+     *
+     * @param mixed $contents 即将写入的内容
+     * @param mixed $widget   编辑器实例
+     * @return mixed 原样返回，避免影响正常保存
+     */
+    public static function snapshotRevision($contents, $widget)
+    {
+        VOIDPlus_Revision::snapshot($contents, $widget);
+        return $contents;
+    }
+
+    /**
+     * 清理过期访问记录
+     *
+     * @return int 清理条数
+     */
+    public static function cleanVisits()
+    {
+        $db = Typecho_Db::get();
+        $keep = (int)Helper::options()->plugin('VOIDPlus')->keepDays;
+        if ($keep <= 0) {
+            $keep = 90;
+        }
+        return $db->query($db->delete('table.voidplus_visits')
+            ->where('created < ?', time() - $keep * 86400));
+    }
+
     public static function updateViewCount($archive) {
         if($archive->is('single')){
             $cid = $archive->cid;
@@ -256,6 +475,12 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
                 $views = implode(',', $views);
                 Typecho_Cookie::set('__voidplus_post_views', $views); //记录查看cookie
             }
+
+            // 访问明细（统计用），与浏览量累加相互独立
+            $recordVisit = Helper::options()->plugin('VOIDPlus')->recordVisit;
+            if ($recordVisit === null || $recordVisit == '1') {
+                VOIDPlus_Stats::record($cid);
+            }
         }
     }
 
@@ -274,8 +499,52 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
             if ($meta != false) {
                 $uploadObj->attachment->url = 
                     $uploadObj->attachment->url.'#vwid='.$meta[0].'&vhei='.$meta[1];
+                // 生成 WebP 副本，浏览器可自动选用更小的格式
+                self::makeWebP(__TYPECHO_ROOT_DIR__.$uploadObj->attachment->path);
             }
         }
+    }
+
+    /**
+     * 为上传的图片生成 WebP 副本
+     *
+     * 服务器没有 GD 的 WebP 支持或 Imagick 时直接跳过，不影响上传。
+     *
+     * @param string $path 图片绝对路径
+     * @return bool
+     */
+    private static function makeWebP($path)
+    {
+        $config = Helper::options()->plugin('VOIDPlus');
+        if ($config && $config->webpConvert == '0') {
+            return false;
+        }
+        $target = preg_replace('/\.(jpe?g|png)$/i', '.webp', $path);
+        if ($target === $path || file_exists($target)) {
+            return false;
+        }
+        if (function_exists('imagewebp') && function_exists('imagecreatefromstring')) {
+            $image = @imagecreatefromstring(@file_get_contents($path));
+            if (!$image) {
+                return false;
+            }
+            $ok = @imagewebp($image, $target, 82);
+            @imagedestroy($image);
+            return (bool)$ok;
+        }
+        if (class_exists('Imagick')) {
+            try {
+                $image = new Imagick($path);
+                $image->setImageFormat('webp');
+                $image->setImageCompressionQuality(82);
+                $image->stripImage();
+                $image->writeImage($target);
+                return true;
+            } catch (Exception $e) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /**

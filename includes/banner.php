@@ -71,8 +71,13 @@ if($this->is('post') || $this->is('page')) {
                     } else{ ?>
                         <span><a href="<?php $this->author->permalink(); ?>"><?php $this->author(); ?></a></span>&nbsp;•&nbsp;
                         <time datetime="<?php echo date('c', $this->created); ?>"><?php echo date('Y-m-d', $this->created); ?></time>
+                        <?php if($this->modified > $this->created): ?>
+                            &nbsp;•&nbsp;<span class="post-modified" title="最后更新于 <?php echo date('Y-m-d H:i', $this->modified); ?>">更新于 <?php echo date('Y-m-d', $this->modified); ?></span>
+                        <?php endif; ?>
                         &nbsp;•&nbsp;<a no-pjax target="_self" href="javascript:void(0);" onclick="VOIDPlus_SmoothScroller.scrollTo('#comments', -60)"><?php $this->commentsNum(); ?>&nbsp;评论</a>
-                        <?php if($setting['VOIDPlusPlugin']) echo '&nbsp;•&nbsp;<span>'.$this->viewsNum.'&nbsp;阅读</span>'; ?>
+                        <?php if($setting['VOIDPlusPlugin']): ?>
+                            &nbsp;•&nbsp;<span><?php echo $this->viewsNum; ?>&nbsp;阅读<?php $voidReadTime = Utils::getReadTime($this->wordCount); if($voidReadTime): echo '&nbsp;·&nbsp;约 '.$voidReadTime.' 分钟'; endif; ?></span>
+                        <?php endif; ?>
                         <?php if($this->user->hasLogin()): ?>
                             <?php if($this->is('post')): ?>
                             &nbsp;•&nbsp;<a target="_blank" href="<?php echo $this->options->adminUrl.'write-post.php?cid='.$this->cid;?>">编辑</a>

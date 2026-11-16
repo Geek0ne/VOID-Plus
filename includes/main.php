@@ -88,6 +88,53 @@ $setting = $GLOBALS['VOIDPlusSetting'];
                     </div>
                 </article>
 
+                <?php
+                if ($setting['VOIDPlusPlugin'] && class_exists('VOIDPlus_Plugin')) {
+                    $voidRev = VOIDPlus_Plugin::getRevisions($this->cid, 5);
+                    if ($voidRev['total'] > 0):
+                ?>
+                <section class="post-revisions">
+                    <details>
+                        <summary>本文修改过 <?php echo $voidRev['total']; ?> 次</summary>
+                        <ul>
+                            <?php foreach ($voidRev['items'] as $voidRevItem): ?>
+                            <li>
+                                <time datetime="<?php echo date('c', $voidRevItem['created']); ?>"><?php echo date('Y-m-d H:i', $voidRevItem['created']); ?></time>
+                                <?php if ($voidRevItem['title'] !== $this->title): ?>
+                                    <span class="revision-title">原标题：<?php echo Utils::esc($voidRevItem['title']); ?></span>
+                                <?php endif; ?>
+                            </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                </section>
+                <?php
+                    endif;
+                }
+                ?>
+
+                <?php
+                if ($setting['VOIDPlusPlugin'] && class_exists('VOIDPlus_Plugin')) {
+                    $voidRelated = VOIDPlus_Plugin::relatedPosts($this->cid, 4);
+                    if (count($voidRelated) > 0):
+                ?>
+                <section class="related-posts">
+                    <h2 class="related-title">相关阅读</h2>
+                    <div class="related-list">
+                        <?php foreach ($voidRelated as $voidRel): ?>
+                        <a class="related-item" href="<?php echo Utils::esc($voidRel['permalink']); ?>">
+                            <h3><?php echo Utils::esc($voidRel['title']); ?></h3>
+                            <p><?php echo Utils::esc($voidRel['excerpt']); ?></p>
+                            <time datetime="<?php echo date('c', $voidRel['created']); ?>"><?php echo date('Y-m-d', $voidRel['created']); ?></time>
+                        </a>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+                <?php
+                    endif;
+                }
+                ?>
+
                 <script>
                 (function () {
                     $.each($('iframe'), function(i, item){

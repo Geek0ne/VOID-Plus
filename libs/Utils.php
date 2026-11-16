@@ -220,6 +220,24 @@ class Utils
     }
 
     /**
+     * 估算文章阅读时长（分钟）
+     *
+     * 中文按每分钟 400 字估算。
+     *
+     * @param int $wordCount 字数
+     * @return int 分钟数，0 表示字数不足
+     */
+    public static function getReadTime($wordCount)
+    {
+        $words = (int)$wordCount;
+        if ($words <= 0) {
+            return 0;
+        }
+        $minutes = (int)ceil($words / 400);
+        return $minutes > 0 ? $minutes : 1;
+    }
+
+    /**
      * 判定内容是否过时
      * 
      * @return array
