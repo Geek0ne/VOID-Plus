@@ -445,13 +445,7 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
      */
     public static function cleanVisits()
     {
-        $db = Typecho_Db::get();
-        $keep = (int)Helper::options()->plugin('VOIDPlus')->keepDays;
-        if ($keep <= 0) {
-            $keep = 90;
-        }
-        return $db->query($db->delete('table.voidplus_visits')
-            ->where('created < ?', time() - $keep * 86400));
+        return VOIDPlus_Stats::cleanExpired();
     }
 
     public static function updateViewCount($archive) {

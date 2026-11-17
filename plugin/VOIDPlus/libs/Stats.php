@@ -76,6 +76,33 @@ class VOIDPlus_Stats
             'day' => date('Y-m-d'),
             'created' => time()
         )));
+
+        // 低概率顺手清理过期记录，让「保留天数」设置真正生效，
+        // 也避免访问明细表无限膨胀（每次请求都清理代价太高）
+        if (mt_rand(1, 50) === 1) {
+            self::cleanExpired();
+        }
+    }
+
+    /**
+     * 清理过期访问记录
+     *
+     * @return int 清理条数
+     */
+    public static function cleanExpired()
+    {
+        $keep = 90;
+        $config = Helper::options()->plugin('VOIDPlus');
+        if ($config && !empty($config->keepDays)) {
+            $keep = (int)$config->keepDays;
+        }
+        if ($keep <= 0) {
+            $keep = 90;
+        }
+
+        $db = Typecho_Db::get();
+        return $db->query($db->delete('table.voidplus_visits')
+            ->where('created < ?', time() - $keep * 86400));
     }
 
     /**
