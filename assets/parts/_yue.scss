@@ -239,13 +239,18 @@
     word-break: break-all;
 }
 
+// 行内代码：底色区分于正文，并显式指定文字色，
+// 亮色下用深绿、暗色下用浅绿，明暗两种底色下都保持足够对比度
 .yue code {
-    background: #ebeded;
-    padding: 0 3px;
-    border-radius: 3px;
+    background: rgba(#2f9e44, .10);
+    color: #1b6b2c;
+    padding: 1px 5px;
+    border-radius: 4px;
     font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+    font-size: .92em;
     .theme-dark & {
-        background: $td-bgColor-dark;
+        background: rgba(#2f9e44, .20);
+        color: #8ff0ab;
     }
 }
 
@@ -255,7 +260,7 @@
     .macStyleCodeBlock & {
         padding-top: 32px;
     }
-    overflow: hidden;
+    overflow: auto;
     -webkit-overflow-scrolling: touch;
     line-height: 1.5;
     font-size: 0.96em;
@@ -312,6 +317,7 @@
     code {
         display: block;
         background: none!important;
+        border: none;
         word-break: normal;
         padding: 10px;
         overflow: auto;

@@ -56,7 +56,8 @@ main{
             animation: float-down $animationTime-very-slow $animationTimingFunc both;
             .post-title{
                 text-align: center;
-                font-weight: 400;
+                // 文章标题加粗，增强视觉层次（首页大标题不共用本选择器）
+                font-weight: 700;
                 word-break: break-word;
                 font-size: 2.7rem;
                 line-height: 1.67;
@@ -205,17 +206,47 @@ main{
     .wrapper{
         position: relative;
         .tag-item {
-            margin-right: 10px;
-            margin-bottom: 5px;
-            display: inline-block;
-            border: none!important;
-            opacity: 0.6;
+            // 标签改成胶囊按钮，配色沿用主题强调绿
+            display: inline-flex;
+            align-items: center;
+            margin: 0 8px 8px 0;
+            padding: 3px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(#2f9e44, .32);
+            background: rgba(#2f9e44, .10);
+            color: #1b6b2c;
+            font-size: .82rem;
+            line-height: 1.7;
+            transition: $animationTime $animationTimingFunc all;
+            // .yue a:link 的特异性更高，这里按链接状态单独覆盖颜色
+            &:link,
+            &:visited {
+                color: #1b6b2c;
+            }
             &:hover {
-                opacity: 1;
+                background: #2f9e44;
+                border-color: #2f9e44;
+                color: #fff;
+                transform: translateY(-1px);
             }
             &::before {
                 content: "#";
                 margin-right: 2px;
+                opacity: .65;
+            }
+            .theme-dark & {
+                border-color: rgba(#47d167, .38);
+                background: rgba(#2f9e44, .18);
+                color: #8ff0ab;
+                &:link,
+                &:visited {
+                    color: #8ff0ab;
+                }
+                &:hover {
+                    background: #2f9e44;
+                    border-color: #2f9e44;
+                    color: #fff;
+                }
             }
         }
         section{
