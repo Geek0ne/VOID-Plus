@@ -148,8 +148,8 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
 
         // 添加一个面板，展示互动信息，例如评论赞踩、文章点赞
         Helper::addPanel(3, 'VOIDPlus/pages/showActivity.php', '互动', '查看访客互动', 'administrator');
-        // 访问统计面板
-        Helper::addPanel(4, 'VOIDPlus/pages/showStats.php', '访问统计', '查看访问量、热门文章与设备分布', 'administrator');
+        // 访问统计面板（与互动面板同挂在「管理」分组，之前挂在「设置」分组下不易找到）
+        Helper::addPanel(3, 'VOIDPlus/pages/showStats.php', '访问统计', '查看访问量、热门文章与设备分布', 'administrator');
 
         // 添加投票路由，文章与评论
         Helper::addAction('void', 'VOIDPlus_Action');
@@ -171,6 +171,8 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
         Helper::removeAction('void');
         Helper::removeAction('voidplus_vote');
         Helper::removePanel(3, 'VOIDPlus/pages/showActivity.php');
+        // 访问统计面板曾在「设置」分组下挂载，两个位置都移除以免留下孤儿菜单项
+        Helper::removePanel(3, 'VOIDPlus/pages/showStats.php');
         Helper::removePanel(4, 'VOIDPlus/pages/showStats.php');
     }
     
@@ -377,7 +379,17 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
             if (!$row) {
                 continue;
             }
-            $text = trim(preg_replace('/\s+/u', ' ', Typecho_Common::stripTags($row['text'])));
+            // 正文存的是 Markdown 源码，须先转成 HTML 再剥标签，
+            // 否则摘要里会残留 ##、**、[]() 等 Markdown 语法
+            $raw = (string)$row['text'];
+            if (0 === strpos($raw, '<!--markdown-->')) {
+                $html = Markdown::convert(substr($raw, 15));
+            } else {
+                $html = $raw;
+            }
+            // 块级标签闭合处补一个空格，否则标题与正文会粘连成一团
+            $html = preg_replace('#</(?:p|h[1-6]|li|ul|ol|blockquote|pre|div|tr|td)>#i', ' ', $html);
+            $text = trim(preg_replace('/\s+/u', ' ', Typecho_Common::stripTags($html)));
             $result[] = array(
                 'title' => $row['title'],
                 'permalink' => Typecho_Router::url('post', $row, $options->index),
