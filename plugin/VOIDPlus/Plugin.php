@@ -292,8 +292,13 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
      */
     public static function updateContent($contents, $widget)
     {
-        VOIDPlus_WordCount::wordCountByCid($widget->cid);
-        $ret = VOIDPlus_ParseImgInfo::parse($widget->cid);
+        try {
+            VOIDPlus_WordCount::wordCountByCid($widget->cid);
+            VOIDPlus_ParseImgInfo::parse($widget->cid);
+        } catch (Exception $e) {
+            // 统计与图片解析失败不能影响正常发布
+            error_log('[VOIDPlus] updateContent failed: ' . $e->getMessage());
+        }
 
         // 新文章发布时，给订阅者入队一封更新通知（不直接发信，避免拖慢发布）
         if (isset($widget->type) && $widget->type == 'post') {

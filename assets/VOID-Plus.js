@@ -406,7 +406,8 @@ var VOIDPlus_Vote = {
         }
 
         $.ajax({
-            url: VOIDPlusConfig.votePath + table,
+            // 动作名必须带值：Typecho 1.3 的 Request::is() 不认空值查询键
+            url: VOIDPlusConfig.votePath + table + '=1',
             type: 'POST',
             data: JSON.stringify({
                 'id': parseInt(id),
@@ -735,6 +736,7 @@ var Share = {
         }
 
         layer.style.opacity = '1';
+        layer.style.pointerEvents = 'auto';
         Share.qrcodeEsc = function (e) {
             if (e.keyCode === 27) {
                 Share.hideQrCode();
@@ -747,6 +749,9 @@ var Share = {
         var layer = document.getElementById('void-share-qrcode');
         if (layer) {
             layer.style.opacity = '0';
+            // 遮罩只是变透明了，元素仍铺满全屏且 z-index 极高，
+            // 会继续拦截整页点击，必须同时退出命中测试
+            layer.style.pointerEvents = 'none';
         }
         if (Share.qrcodeEsc) {
             document.removeEventListener('keydown', Share.qrcodeEsc);

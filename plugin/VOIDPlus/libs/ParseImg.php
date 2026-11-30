@@ -19,10 +19,14 @@ Class VOIDPlus_ParseImgInfo
     {
         $db = Typecho_Db::get();
 
-        $content = $db->fetchRow($db->select('text')
+        $row = $db->fetchRow($db->select('text')
                 ->from('table.contents')
                 ->where('cid = ?', $cid));
-        $content = $content['text'];
+        // 正文可能为空（新建空页面、空文章），此时没有图片可解析
+        if (!$row || !isset($row['text']) || $row['text'] === null) {
+            return array(0, 0, 0, 0);
+        }
+        $content = (string)$row['text'];
 
         $html = '';
         if (0 === strpos($content, '<!--html-->')) {

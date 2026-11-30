@@ -51,15 +51,17 @@ class VOIDPlus_Action extends Typecho_Widget implements Widget_Interface_Do
     {
         $this->body = json_decode(file_get_contents('php://input'), true);
 
-        $this->on($this->request->is('content'))->vote_content();
-        $this->on($this->request->is('comment'))->vote_comment();
-        $this->on($this->request->is('show'))->vote_show();
-        $this->on($this->request->is('getimginfo'))->voidplus_img_info();
-        $this->on($this->request->is('getsingleimginfo'))->voidplus_single_img_info();
-        $this->on($this->request->is('cleanimginfo'))->voidplus_clean_img_info();
-        $this->on($this->request->is('subscribe'))->subscribe();
-        $this->on($this->request->is('unsubscribe'))->unsubscribe();
-        $this->on($this->request->is('flushmails'))->flushMails();
+        // Typecho 1.3 的 Request::is() 不认空值查询键（?content 会被判为不存在），
+        // 这里额外用 isset 判断，保证两种写法都能触发动作
+        $this->on($this->hasAction('content'))->vote_content();
+        $this->on($this->hasAction('comment'))->vote_comment();
+        $this->on($this->hasAction('show'))->vote_show();
+        $this->on($this->hasAction('getimginfo'))->voidplus_img_info();
+        $this->on($this->hasAction('getsingleimginfo'))->voidplus_single_img_info();
+        $this->on($this->hasAction('cleanimginfo'))->voidplus_clean_img_info();
+        $this->on($this->hasAction('subscribe'))->subscribe();
+        $this->on($this->hasAction('unsubscribe'))->unsubscribe();
+        $this->on($this->hasAction('flushmails'))->flushMails();
         
         //$this->response->goBack();
     }
@@ -159,6 +161,20 @@ class VOIDPlus_Action extends Typecho_Widget implements Widget_Interface_Do
             echo '处理完毕。<br>';
         else
             echo '解析尚未完成，请刷新继续处理...<br>';
+    }
+
+    /**
+     * 判断是否请求了某个动作
+     *
+     * Typecho 1.3 起，Request::is() 对空值查询键（?content）判定为「不存在」，
+     * 直接用会导致投票等动作收不到请求。这里补一层 isset 判断。
+     *
+     * @param string $key 动作名
+     * @return bool
+     */
+    private function hasAction($key)
+    {
+        return $this->request->is($key) || isset($_GET[$key]);
     }
 
     /**
