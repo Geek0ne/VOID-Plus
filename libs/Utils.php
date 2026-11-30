@@ -238,6 +238,113 @@ class Utils
     }
 
     /**
+     * 按行拆分文本
+     *
+     * 统一 CRLF / CR / LF 三种换行，去掉空行与以 # 开头的注释行。
+     *
+     * @param string $text 原始文本
+     * @return array 每行一个字符串
+     */
+    public static function toLines($text)
+    {
+        // 不同系统的换行符不统一，统一成 LF 再切。这里用 chr() 构造换行符，避免源码里的转义序列被工具链改写。
+        $voidNl = chr(10);
+        $voidText = str_replace(array(chr(13) . chr(10), chr(13), $voidNl), $voidNl, (string)$text);
+        $lines = array();
+        foreach (explode($voidNl, $voidText) as $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] === '#') {
+                continue;
+            }
+            $lines[] = $line;
+        }
+        return $lines;
+    }
+
+    /**
+     * 解析友链 / 项目清单
+     *
+     * 每行一条，格式：名称|链接|描述|头像，描述与头像可省略；
+     * 以 # 开头的行当作注释忽略。
+     *
+     * @param string $text 原始文本
+     * @return array 每项含 name / url / desc / avatar
+     */
+    public static function parseLinkList($text)
+    {
+        $result = array();
+        foreach (self::toLines($text) as $line) {
+            $parts = array_map('trim', explode('|', $line));
+            $name = isset($parts[0]) ? $parts[0] : '';
+            if ($name === '') {
+                continue;
+            }
+            $result[] = array(
+                'name' => $name,
+                'url' => isset($parts[1]) ? $parts[1] : '',
+                'desc' => isset($parts[2]) ? $parts[2] : '',
+                'avatar' => isset($parts[3]) ? $parts[3] : ''
+            );
+        }
+        return $result;
+    }
+
+    /**
+     * 生成友链 / 项目卡片列表
+     *
+     * 链接只允许 http 与 https，避免把 javascript: 之类写进 href。
+     *
+     * @param array $items parseLinkList 的返回值
+     * @return string HTML
+     */
+    public static function getLinkListHtml($items)
+    {
+        if (!count($items)) {
+            return '<div class="void-links-empty">'
+                . '<p>还没有配置内容</p>'
+                . '<p class="void-links-empty-tip">在「外观 → 设置外观」里按行填写「名称|链接|描述」即可</p>'
+                . '</div>';
+        }
+        $html = '<div class="void-link-grid">';
+        foreach ($items as $item) {
+            $name = self::esc($item['name']);
+            $desc = self::esc($item['desc']);
+            $url = self::esc($item['url']);
+            // 首字徽标，让卡片有一眼可辨的视觉锚点；填了头像就改用真实图标
+            $initial = self::esc(mb_substr($item['name'], 0, 1, 'UTF-8'));
+            $avatar = self::esc(isset($item['avatar']) ? $item['avatar'] : '');
+            $avatarHtml = '<span class="void-link-avatar" aria-hidden="true">'
+                . '<span class="void-link-initial">' . $initial . '</span>';
+            if ($avatar !== '' && preg_match('#^https?://#i', $item['avatar'])) {
+                $avatarHtml .= '<img src="' . $avatar . '" alt="" loading="lazy" '
+                    . 'onerror="this.remove()">';
+            }
+            $avatarHtml .= '</span>';
+
+            $inner = $avatarHtml
+                . '<span class="void-link-body">'
+                . '<span class="void-link-name">' . $name . '</span>';
+            if ($desc !== '') {
+                $inner .= '<span class="void-link-desc">' . $desc . '</span>';
+            }
+            if ($url !== '') {
+                $inner .= '<span class="void-link-url">' . $url . '</span>';
+            }
+            $inner .= '</span>'
+                . '<span class="void-link-arrow" aria-hidden="true">&#8599;</span>';
+
+            if (preg_match('#^https?://#i', $item['url'])) {
+                $html .= '<a class="void-link-card" href="' . $url . '" target="_blank" '
+                    . 'rel="noopener noreferrer nofollow">' . $inner . '</a>';
+            } else {
+                $html .= '<div class="void-link-card">' . $inner . '</div>';
+            }
+        }
+        $html .= '</div>';
+        return $html;
+    }
+
+    /**
      * 判定内容是否过时
      * 
      * @return array
@@ -566,7 +673,9 @@ class Utils
             'beian' => '0',
             'beianText' => '',
             'license' => 'by',
-            'siteBuildTime' => ''
+            'siteBuildTime' => '',
+            'links' => '',
+            'projects' => ''
         );
 
         $keys = array_keys($themeSetting);

@@ -13,6 +13,10 @@ $setting = $GLOBALS['VOIDPlusSetting'];
 ?>
 
 <main id="pjax-container" class="main-excerpt">
+    <?php if($this->is('single')): ?>
+    <!-- 阅读进度条 -->
+    <div id="void-reading-progress" aria-hidden="true"></div>
+    <?php endif; ?>
     <script>document.querySelector('body>header').classList.remove('force-dark')</script>
     <title hidden>
         <?php Contents::title($this); ?>

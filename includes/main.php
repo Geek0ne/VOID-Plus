@@ -12,6 +12,10 @@ $setting = $GLOBALS['VOIDPlusSetting'];
 ?>
 
 <main id="pjax-container">
+    <?php if($this->is('single')): ?>
+    <!-- 阅读进度条 -->
+    <div id="void-reading-progress" aria-hidden="true"></div>
+    <?php endif; ?>
     <title hidden>
         <?php Contents::title($this); ?>
     </title>

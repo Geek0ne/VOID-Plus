@@ -1,0 +1,184 @@
+// 友情链接 / 我的项目：卡片墙
+// 配色统一用站点强调色 $titleHoverColor，与全站风格保持一致
+
+.void-link-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+    gap: 16px;
+    margin-top: 18px;
+}
+
+// 卡片头像位：首字徽标，可叠加真实头像
+.void-link-avatar {
+    position: relative;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, $titleHoverColor, #43a857);
+
+    // 真实头像叠在徽标上，加载失败会被移除，露出徽标
+    .void-link-initial {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 12px;
+        object-fit: cover;
+    }
+}
+
+.void-link-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 18px;
+    border: 1px solid $borderColor;
+    border-radius: 14px;
+    background: #fbfbfb;
+    color: inherit;
+    overflow: hidden;
+    transition: .25s ease border-color, .25s ease transform, .25s ease box-shadow;
+
+    // 顶部细条，悬停时从左展开
+    &:before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 3px;
+        background: linear-gradient(90deg, $titleHoverColor, #43a857);
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform .3s ease;
+    }
+
+    &:hover {
+        border-color: rgba($titleHoverColor, .38);
+        transform: translateY(-3px);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, .08);
+
+        &:before {
+            transform: scaleX(1);
+        }
+
+        .void-link-arrow {
+            opacity: 1;
+            transform: translate(2px, -2px);
+        }
+    }
+
+    .void-link-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .void-link-name {
+        font-size: 1.02rem;
+        font-weight: 700;
+        line-height: 1.4;
+        color: $textColor;
+    }
+
+    .void-link-desc {
+        font-size: .85rem;
+        line-height: 1.6;
+        color: $fadeColor;
+    }
+
+    .void-link-url {
+        font-size: .76rem;
+        color: #9aa0a6;
+        word-break: break-all;
+    }
+
+    .void-link-arrow {
+        flex: none;
+        align-self: flex-start;
+        font-size: 1rem;
+        line-height: 1.4;
+        color: #9aa0a6;
+        opacity: .45;
+        transform: translate(0, 0);
+        transition: .25s ease all;
+    }
+
+    // 整卡是链接，沿用卡片本身的文字色
+    &:link,
+    &:visited {
+        color: inherit;
+    }
+
+    .theme-dark & {
+        background: $td-bgColor-light;
+        border-color: $td-borderColor;
+
+        .void-link-name {
+            color: $td-textColor-light;
+        }
+
+        .void-link-desc {
+            color: $td-textColor;
+        }
+
+        .void-link-url {
+            color: rgba(#fff, .35);
+        }
+
+        .void-link-arrow {
+            color: rgba(#fff, .55);
+        }
+
+        &:hover {
+            border-color: rgba(#43a857, .5);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+        }
+    }
+}
+
+.void-links-empty {
+    margin-top: 18px;
+    padding: 30px 20px;
+    text-align: center;
+    border: 1px dashed $borderColor;
+    border-radius: 14px;
+    color: $fadeColor;
+
+    p {
+        margin: 0;
+    }
+
+    .void-links-empty-tip {
+        margin-top: 6px;
+        font-size: .84rem;
+        opacity: .8;
+    }
+
+    .theme-dark & {
+        border-color: $td-borderColor;
+        color: $td-textColor;
+    }
+}

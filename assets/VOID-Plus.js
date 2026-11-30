@@ -228,6 +228,46 @@ var VOIDPlus_Content = {
     }
 };
 
+// 阅读进度条：文章顶部一条渐变色线条，随滚动更新宽度。
+// 元素放在 PJAX 容器内，PJAX 切换页面时会随之增删；
+// 因此这里每次都按 id 重新取元素，不用缓存引用。
+var VOIDPlus_ReadingProgress = {
+    ticking: false,
+    init: function () {
+        var self = this;
+        window.addEventListener('scroll', function () {
+            self.request();
+        }, { passive: true });
+        window.addEventListener('resize', function () {
+            self.request();
+        });
+        this.update();
+    },
+    request: function () {
+        if (this.ticking) {
+            return;
+        }
+        this.ticking = true;
+        var self = this;
+        window.requestAnimationFrame(function () {
+            self.ticking = false;
+            self.update();
+        });
+    },
+    update: function () {
+        var bar = document.getElementById('void-reading-progress');
+        if (!bar) {
+            return;
+        }
+        var doc = document.documentElement;
+        var body = document.body;
+        var scrollTop = window.pageYOffset || doc.scrollTop || body.scrollTop || 0;
+        var total = Math.max(doc.scrollHeight, body.scrollHeight) - window.innerHeight;
+        var percent = total > 0 ? (scrollTop / total) * 100 : 0;
+        bar.style.width = Math.min(100, Math.max(0, percent)) + '%';
+    }
+};
+
 var VOIDPlus = {
     // 初始化单页应用
     init: function () {
@@ -239,6 +279,8 @@ var VOIDPlus = {
         VOIDPlus_Content.parseBoardThumbs();
         VOIDPlus_Ui.lazyload();
         VOIDPlus_Ui.headroom();
+
+        VOIDPlus_ReadingProgress.init();
 
         VOIDPlus_Content.countWords();
         VOIDPlus_Content.parseTOC();
@@ -292,6 +334,7 @@ var VOIDPlus = {
         VOIDPlus_Ui.lazyload();
         
         VOIDPlus_Ui.checkScrollTop();
+        VOIDPlus_ReadingProgress.update();
         VOIDPlus_Content.countWords();
         VOIDPlus_Content.parseTOC();
         VOIDPlus_Content.parsePhotos();

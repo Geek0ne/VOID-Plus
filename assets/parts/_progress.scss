@@ -1,0 +1,14 @@
+// 阅读进度条：文章顶部一条渐变色线条，随滚动更新宽度
+#void-reading-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0;
+    z-index: 99997;
+    background: linear-gradient(90deg, $titleHoverColor, #43a857);
+    box-shadow: 0 0 6px rgba(#43a857, .45);
+    transition: width .12s linear;
+    pointer-events: none;
+    will-change: width;
+}

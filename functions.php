@@ -77,6 +77,14 @@ function themeConfig($form)
     $reward = new Typecho_Widget_Helper_Form_Element_Text('reward', null, '', '打赏二维码', '图片链接，只允许一张图片，更多请自行合成。');
     $form->addInput($reward);
 
+    // 友情链接（配合「友链」页面模板使用）
+    $links = new Typecho_Widget_Helper_Form_Element_Textarea('links', null, '', '友情链接', '每行一条，格式：名称|链接|描述|头像。描述与头像可省略。以 # 开头的行会被忽略。');
+    $form->addInput($links);
+
+    // 我的项目（配合「项目」页面模板使用）
+    $projects = new Typecho_Widget_Helper_Form_Element_Textarea('projects', null, '', '我的项目', '每行一条，格式：名称|链接|描述|头像。描述与头像可省略。以 # 开头的行会被忽略。');
+    $form->addInput($projects);
+
     // 备案号
     $beian = new Typecho_Widget_Helper_Form_Element_Radio('beian', array('0' => '不显示', '1' => '显示'), '0', '显示备案号', '在网站底部显示备案号信息。');
     $form->addInput($beian);
