@@ -421,7 +421,43 @@ var VOIDPlus = {
 };
 
 var VOIDPlus_Vote = {
+    // 点赞粒子特效：每次点击都在点击处炸开一圈粒子，只对文章点赞按钮生效
+    burst: function (item) {
+        if (!item || !item.classList || !item.classList.contains('post-like')) {
+            return;
+        }
+        var rect = item.getBoundingClientRect();
+        var evt = window.event;
+        var x = (evt && evt.clientX) ? evt.clientX : rect.left + rect.width / 2;
+        var y = (evt && evt.clientY) ? evt.clientY : rect.top + rect.height / 2;
+
+        var wrap = document.createElement('div');
+        wrap.className = 'void-vote-burst';
+        wrap.style.left = x + 'px';
+        wrap.style.top = y + 'px';
+
+        var colors = ['#2f9e44', '#43a857', '#8ff0ab', '#ffe150'];
+        var count = 28;
+        for (var i = 0; i < count; i++) {
+            var p = document.createElement('span');
+            var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+            var dist = 50 + Math.random() * 65;
+            p.style.setProperty('--tx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+            p.style.setProperty('--ty', (Math.sin(angle) * dist).toFixed(1) + 'px');
+            p.style.backgroundColor = colors[i % colors.length];
+            p.style.animationDelay = (Math.random() * 0.08).toFixed(3) + 's';
+            wrap.appendChild(p);
+        }
+        document.body.appendChild(wrap);
+        window.setTimeout(function () {
+            if (wrap.parentNode) {
+                wrap.parentNode.removeChild(wrap);
+            }
+        }, 1100);
+    },
+
     vote: function (item) {
+        VOIDPlus_Vote.burst(item);
         var type = $(item).attr('data-type');
         var id = $(item).attr('data-item-id');
         var table = $(item).attr('data-table');

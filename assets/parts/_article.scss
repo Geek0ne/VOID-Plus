@@ -658,9 +658,9 @@ article {
     &.post-like {
         border-radius: 999px;
     }
-    .post-like {
-        margin: 0 auto;
-        display: block;
+    // 同上：id 与 class 在同一个元素上，内层也必须用复合选择器，
+    // 写成 .post-like 会被解析成 #social .post-like，永远命中不了
+    &.post-like {
         font-weight: bold !important;
         color: $fadeColor !important;
         .theme-dark & {
@@ -673,6 +673,43 @@ article {
         }
     }
 }
+// 点赞粒子特效：点击处炸开一圈粒子，纯 CSS 动画，结束后整体移除
+.void-vote-burst {
+    position: fixed;
+    z-index: 99999;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+
+    span {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 8px;
+        height: 8px;
+        margin: -4px 0 0 -4px;
+        border-radius: 50%;
+        opacity: 0;
+        animation: void-vote-burst .9s cubic-bezier(.16, .84, .44, 1) forwards;
+    }
+}
+
+@keyframes void-vote-burst {
+    0% {
+        transform: translate(0, 0) scale(1.1);
+        opacity: 1;
+    }
+
+    70% {
+        opacity: .85;
+    }
+
+    100% {
+        transform: translate(var(--tx), var(--ty)) scale(.15);
+        opacity: 0;
+    }
+}
+
 .bigfoot-footnote__tooltip {
     .theme-dark & {
         background: $td-borderColor;
