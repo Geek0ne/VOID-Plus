@@ -759,18 +759,15 @@ iframe {
 
 
 .yue a {
-    &:link {
+    // 已访问与未访问同色，点击后不再变紫
+    &:link,
+    &:visited {
         color: #0000cc;
     }
-    &:visited {
-        color: #660099;
-    }
     .theme-dark & {
-        &:link {
-            color: #7ea6ff;
-        }
+        &:link,
         &:visited {
-            color: #c58af9;
+            color: #7ea6ff;
         }
     }
 }
@@ -941,7 +938,7 @@ body:not(.macStyleCodeBlock).theme-dark .yue pre .code-toolbar {
 footer .container .copyright a {
     color: #7ea6ff;
     &:visited {
-        color: #c58af9;
+        color: #7ea6ff;
     }
 }
 

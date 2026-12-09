@@ -87,8 +87,6 @@ $setting = $GLOBALS['VOIDPlusSetting'];
                         <a aria-label="分享到Instagram" href="javascript:void(0);" target="_self" onclick="Share.toInstagram(this);" class="social-button-icon"><i class="voidicon-instagram"></i></a>
                         <a aria-label="分享到Telegram" href="javascript:void(0);" target="_self" onclick="Share.toTelegram(this);" class="social-button-icon"><i class="voidicon-telegram"></i></a>
                         <a aria-label="分享到LinkedIn" href="javascript:void(0);" target="_self" onclick="Share.toLinkedIn(this);" class="social-button-icon"><i class="voidicon-linkedin"></i></a>
-                        <a aria-label="分享到Pinterest" href="javascript:void(0);" target="_self" onclick="Share.toPinterest(this);" class="social-button-icon"><i class="voidicon-pinterest"></i></a>
-                        <a aria-label="分享到Tumblr" href="javascript:void(0);" target="_self" onclick="Share.toTumblr(this);" class="social-button-icon"><i class="voidicon-tumblr"></i></a>
                     </div>
                 </article>
 

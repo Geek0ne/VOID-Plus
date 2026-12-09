@@ -890,23 +890,6 @@ var Share = {
     toLinkedIn: function (item) {
         var content = Share.parseItem(item);
         Share.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(content.url));
-    },
-
-    toPinterest: function (item) {
-        var content = Share.parseItem(item);
-        var url = 'https://www.pinterest.com/pin/create/button/?url=' + encodeURIComponent(content.url)
-            + '&description=' + encodeURIComponent(content.title);
-        if (content.img) {
-            url += '&media=' + encodeURIComponent(content.img);
-        }
-        Share.open(url);
-    },
-
-    toTumblr: function (item) {
-        var content = Share.parseItem(item);
-        Share.open('https://www.tumblr.com/widgets/share/tool?canonicalUrl=' + encodeURIComponent(content.url)
-            + '&title=' + encodeURIComponent(content.title)
-            + '&caption=' + encodeURIComponent(content.excerpt));
     }
 };
 
