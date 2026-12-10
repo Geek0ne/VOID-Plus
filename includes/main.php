@@ -48,7 +48,7 @@ $setting = $GLOBALS['VOIDPlusSetting'];
                     <?php if(!empty($postLicense)): ?>
                     <?php $permalink = $this->permalink; ?>
                     <blockquote class="copyright-notice">
-                        <p><span class="copyright-key">本文链接</span><a class="copyright-val" href="<?php echo Utils::esc($permalink); ?>"><?php echo Utils::esc($permalink); ?></a></p>
+                        <p><span class="copyright-key">本文链接</span><span class="copyright-val"><a href="<?php echo Utils::esc($permalink); ?>"><?php echo Utils::breakableUrl($permalink); ?></a></span></p>
                         <?php echo Utils::getLicenseHtml($setting['license'], true); ?>
                         <p><span class="copyright-key">转载引用</span><span class="copyright-val">请标注来源。</span></p>
                     </blockquote>
@@ -117,7 +117,7 @@ $setting = $GLOBALS['VOIDPlusSetting'];
 
                 <?php
                 if ($setting['VOIDPlusPlugin'] && class_exists('VOIDPlus_Plugin')) {
-                    $voidRelated = VOIDPlus_Plugin::relatedPosts($this->cid, 4);
+                    $voidRelated = VOIDPlus_Plugin::relatedPosts($this->cid, 3);
                     if (count($voidRelated) > 0):
                 ?>
                 <section class="related-posts">

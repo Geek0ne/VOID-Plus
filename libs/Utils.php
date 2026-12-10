@@ -603,6 +603,21 @@ class Utils
     }
 
     /**
+     * 给地址加上可选换行点
+     *
+     * 只在斜杠后插入 <wbr>，长地址换行时断在路径分隔处，
+     * 不会从域名中间劈开；<wbr> 本身不产生任何字符，
+     * 复制得到的仍是完整地址。
+     *
+     * @param string $url 原始地址
+     * @return string 已转义并插入换行点的 HTML
+     */
+    public static function breakableUrl($url)
+    {
+        return str_replace('/', '/<wbr>', self::esc($url));
+    }
+
+    /**
      * 生成版权说明 HTML
      *
      * 默认句式为「本网站内容均采用 XXX许可协议 进行许可。」，供页脚居中显示；

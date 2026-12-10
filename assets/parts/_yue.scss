@@ -268,9 +268,12 @@
     border: 1px solid rgba(#000, 0.05);
     border-radius: 5px;
     background: #f1f3f3;
+    // 代码块整体用常规文字色，行内代码的绿色不染进来
+    color: #24292e;
     .theme-dark & {
         border: none;
         background: #111;
+        color: #d7dae0;
     }
     .theme-dark &::-webkit-scrollbar{
         background: $td-bgColor-dark;
@@ -318,6 +321,9 @@
         display: block;
         background: none!important;
         border: none;
+        // 行内代码是绿底绿字，代码块里的 code 必须继承块本身的文字色，
+        // 否则整块代码会变成一大片绿色
+        color: inherit;
         word-break: normal;
         padding: 10px;
         overflow: auto;

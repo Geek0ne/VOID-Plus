@@ -322,7 +322,7 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
      * @param int $limit 返回条数
      * @return array
      */
-    public static function relatedPosts($cid, $limit = 4)
+    public static function relatedPosts($cid, $limit = 3)
     {
         try {
             return self::queryRelatedPosts($cid, $limit);
