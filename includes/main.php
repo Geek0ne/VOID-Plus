@@ -48,9 +48,9 @@ $setting = $GLOBALS['VOIDPlusSetting'];
                     <?php if(!empty($postLicense)): ?>
                     <?php $permalink = $this->permalink; ?>
                     <blockquote class="copyright-notice">
-                        <p>本文链接：<a href="<?php echo Utils::esc($permalink); ?>"><?php echo Utils::esc($permalink); ?></a></p>
-                        <?php echo $postLicense; ?>
-                        <p>转载或引用请标注来源。</p>
+                        <p><span class="copyright-key">本文链接</span><a class="copyright-val" href="<?php echo Utils::esc($permalink); ?>"><?php echo Utils::esc($permalink); ?></a></p>
+                        <?php echo Utils::getLicenseHtml($setting['license'], true); ?>
+                        <p><span class="copyright-key">转载引用</span><span class="copyright-val">请标注来源。</span></p>
                     </blockquote>
                     <?php endif; ?>
 

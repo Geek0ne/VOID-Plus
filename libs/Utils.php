@@ -605,13 +605,16 @@ class Utils
     /**
      * 生成版权说明 HTML
      *
-     * 固定句式为「本网站内容均采用 XXX许可协议 进行许可。」，
-     * 中间的协议名称与链接取自 getLicenseOptions()。
+     * 默认句式为「本网站内容均采用 XXX许可协议 进行许可。」，供页脚居中显示；
+     * 传 $notice = true 时改为「键 / 内容」两列，供文章底部使用，
+     * 这样长链接只在内容列内折行，三行的内容列左边缘始终对齐。
+     * 协议名称与链接取自 getLicenseOptions()。
      *
      * @param string $key 许可协议标识
+     * @param bool   $notice 是否输出文章底部用的键值两列版
      * @return string 为空表示不显示版权说明
      */
-    public static function getLicenseHtml($key)
+    public static function getLicenseHtml($key, $notice = false)
     {
         $options = self::getLicenseOptions();
         if (!isset($options[$key])) {
@@ -619,12 +622,19 @@ class Utils
         }
 
         $info = $options[$key];
-        return '<p>本网站内容均采用 '
-            . '<a href="' . $info['url'] . '" target="_blank" rel="noopener noreferrer nofollow">'
+        // 协议名里的版本号（如 4.0）不允许被折行拆开
+        $name = preg_replace('/(\d+(?:\.\d+)*)/u', '<span class="cc-ver">$1</span>', $info['name']);
+        $link = '<a href="' . $info['url'] . '" target="_blank" rel="noopener noreferrer nofollow">'
             . '<svg class="cc-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
             . '<circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="1.7"></circle>'
             . '<text x="12" y="16.1" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10.5" font-weight="700" fill="currentColor">cc</text>'
-            . '</svg>' . $info['name'] . '许可协议</a> 进行许可。</p>';
+            . '</svg>' . $name . '许可协议</a>';
+
+        if ($notice) {
+            return '<p><span class="copyright-key">内容许可</span>'
+                . '<span class="copyright-val">' . $link . '</span></p>';
+        }
+        return '<p>本网站内容均采用 ' . $link . ' 进行许可。</p>';
     }
 
     /**
