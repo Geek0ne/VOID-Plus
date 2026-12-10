@@ -35,14 +35,32 @@ footer{
         }
         @media screen and (max-width:767px) {
             flex-direction: column;
-            section:nth-child(2) {
-                margin-top: 0.5rem;
-                text-align: left;
-                p:nth-child(1) {
-                    margin-top: 0;
+
+            section {
+                margin: .6rem 0 0;
+
+                p {
+                    margin: .28rem 0;
+
+                    &:first-child {
+                        margin-top: 0;
+                    }
+                }
+
+                // 两组信息之间加一条细分隔线，避免堆成一团
+                &:nth-child(2) {
+                    margin-top: .7rem;
+                    padding-top: .7rem;
+                    border-top: 1px solid rgba(#fff, .09);
+                    text-align: left;
                 }
             }
         }
+    }
+
+    // 移动端底部留出位置，页脚最后一行不会被右侧悬浮按钮压住
+    @media screen and (max-width: 767px) {
+        padding-bottom: 4.5rem;
     }
 }
 

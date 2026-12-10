@@ -633,6 +633,11 @@ article {
     padding: 1.125rem 0;
     border-top: 1px solid $borderColor;
     border-bottom: 1px solid $borderColor;
+    // 用 flex 排布，图标间距均匀，不再靠 HTML 里的空白字符撑开
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .55rem;
     .theme-dark & {
         border-color: $td-borderColor;
     }
@@ -651,6 +656,24 @@ article {
             }
         }
     }
+
+    // 移动端：点赞按钮与八个图标压在同一行，不再折成两行显得散乱。
+    // 图标字形本身比字号宽，实测 18px 字号约占 25px，合计约 310px，能落进 327px 的行宽。
+    @media screen and (max-width: 767px) {
+        flex-wrap: nowrap;
+        gap: .25rem;
+        padding: .85rem 0;
+
+        a.social-button-icon {
+            font-size: 1.125rem;
+        }
+
+        #social.post-like {
+            font-size: .8rem;
+            padding: .26rem .6rem;
+            border-width: 2px !important;
+        }
+    }
 }
 #social {
     // id 与 class 在同一个元素上，必须用复合选择器 #social.post-like，
@@ -661,6 +684,8 @@ article {
     // 同上：id 与 class 在同一个元素上，内层也必须用复合选择器，
     // 写成 .post-like 会被解析成 #social .post-like，永远命中不了
     &.post-like {
+        // 分享行改成 flex 后不参与压缩，否则按钮会被挤窄导致文字折行
+        flex: none;
         font-weight: bold !important;
         color: $fadeColor !important;
         .theme-dark & {

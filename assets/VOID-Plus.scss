@@ -909,7 +909,8 @@ body:not(.macStyleCodeBlock).theme-dark .yue pre .code-toolbar {
     margin: 0.3rem 0.5rem 0;
     /* 移动端协议名较长，缩小一号保证整段不溢出 */
     @media screen and (max-width: 767px) {
-        font-size: 0.88em;
+        font-size: 0.84em;
+        margin-top: .5rem;
     }
     text-align: center;
     color: #ddd;
