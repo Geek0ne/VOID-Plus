@@ -34,7 +34,7 @@ function themeInit()
 }
 
 $GLOBALS['VOIDPlusPluginREQ'] = 1.2;
-$GLOBALS['VOIDPlusVersion'] = '3.7.0';
+$GLOBALS['VOIDPlusVersion'] = '3.7.1';
 
 /**
  * 主题设置
