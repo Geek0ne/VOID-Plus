@@ -26,7 +26,9 @@ pre[class*="language-"].line-numbers > code {
     .macStyleCodeBlock & {
         top: 42px;
     }
-    font-size: 100%;
+    // 与代码字号保持一致（code 为 .yue code 的 .92em），
+    // 否则行号每行比代码高，行数一多就把代码块撑出竖向滚动条
+    font-size: 92%;
     left: 0;
     width: 3em; /* works for line-numbers below 1000 lines */
     letter-spacing: -1px;

@@ -326,10 +326,9 @@
         color: inherit;
         word-break: normal;
         padding: 10px;
-        overflow: auto;
-        .theme-dark &::-webkit-scrollbar {
-            background: #111;
-        }
+        // 滚动条只能由 pre 产生：code 若自己也能滚，
+        // 宽代码行会在代码内容中间浮出一条水平滚动条
+        overflow: visible;
     }
 }
 
