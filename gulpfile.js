@@ -4,7 +4,10 @@ var gulp = require('gulp');
 var sass = require('gulp-sass')(require('sass'));
 var prefix = require('gulp-autoprefixer');
 var minify = require('gulp-clean-css');
-var rev = require('gulp-rev');
+// gulp-rev 12 起改为 ESM，CommonJS 的 require() 拿到的是 { default: fn }，
+// 这里兼容新旧两种导出形态
+var revModule = require('gulp-rev');
+var rev = revModule.default || revModule;
 var revCollector = require('gulp-rev-collector');
 var concat = require('gulp-concat');
 var uglify = require('gulp-uglify');

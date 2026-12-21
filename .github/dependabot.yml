@@ -12,6 +12,12 @@ updates:
       prefix: "chore(deps)"
     labels:
       - dependencies
+    # eslint 10 起不再支持 .eslintrc.json，需整套迁移到 flat config；
+    # 本仓库的 lint 本就只作提示用（脚本带 || true，不拦 CI），
+    # 迁移收益低于新增配置与依赖的体积代价，故暂不跟进大版本
+    ignore:
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
 
   # GitHub Actions used by CI and the release workflow
   - package-ecosystem: "github-actions"
