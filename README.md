@@ -6,7 +6,7 @@
 
 作为计算机术语时，VOID-Plus 的意思是「无类型」。
 
-![](https://raw.githubusercontent.com/Geek0ne/VOID-Plus/master/screenshot.png)
+![](https://raw.githubusercontent.com/Geek0ne/VOID-Plus/master/screenshot.jpg)
 
 <p align="center">
   <a href="https://github.com/Geek0ne/VOID-Plus/actions"><img alt="Build" src="https://github.com/Geek0ne/VOID-Plus/actions/workflows/ci.yml/badge.svg"></a>&nbsp;&nbsp;&nbsp;
