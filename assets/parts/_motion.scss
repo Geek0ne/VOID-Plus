@@ -1,0 +1,58 @@
+/* ===== 页面过渡与内容渐显（3.8.0）=====
+   浏览器支持 View Transitions 时，跨页面跳转走原生过渡；
+   不支持时退回容器淡入，两种情况下观感保持一致。
+   ================================= */
+@view-transition {
+    navigation: auto;
+}
+
+@keyframes void-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes void-fade-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+::view-transition-old(root) {
+    animation: void-fade-out .2s $animationTimingFunc both;
+}
+
+::view-transition-new(root) {
+    animation: void-fade-in .3s $animationTimingFunc both;
+}
+
+#pjax-container {
+    animation: void-fade-in .3s $animationTimingFunc both;
+}
+
+/* 浏览器正在执行原生页面过渡时关掉入场动画，
+   否则新页面会以透明状态被截屏，切换瞬间会闪白。 */
+:active-view-transition #pjax-container {
+    animation: none;
+}
+
+:active-view-transition .float-up {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #pjax-container,
+    .float-up {
+        animation: none;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+    }
+}

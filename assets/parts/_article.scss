@@ -547,12 +547,12 @@ article {
             overflow: hidden;
             display: block;
             width: 100%;
-            &:hover, &.is-active-link {
+            &:hover, &.is-active {
                 color: #54bc4b;
             }
         }
     }
-    .is-active-link::before {
+    .is-active::before {
         content: "";
         background-color: rgba(0, 0, 0, 0.3);
         display: block;
@@ -870,5 +870,131 @@ article {
     }
     .revision-title {
         color: $fadeColor;
+    }
+}
+
+/* ===== 专注阅读模式（3.8.0）=====
+   进入后目录让位，正文收窄居中并放大，适合长时间阅读。
+   ================================= */
+html.void-focus-mode {
+    .TOC,
+    .toc-mask {
+        display: none !important;
+    }
+    div.contents-wrap {
+        max-width: 46rem;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .articleBody {
+        font-size: 1.06em;
+        line-height: 1.95;
+    }
+    .post-revisions,
+    .related-posts,
+    .copyright-notice,
+    .social-button {
+        max-width: 46rem;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* 专注模式下目录已隐藏，侧栏展开状态留下的位移要一并撤掉，
+   否则正文会被整体推到左边。 */
+@media screen and (min-width: 1199.5px) {
+    html.void-focus-mode .sidebar-show {
+        div.contents-wrap,
+        main>.lazy-wrap,
+        #comments,
+        >footer {
+            transform: none;
+        }
+        >header {
+            padding-right: 0;
+        }
+        .banner-title {
+            padding-left: 0;
+            padding-right: 0;
+        }
+    }
+}
+
+/* 控制台上的专注阅读按钮 */
+#toggle-focus {
+    display: none;
+    &.active a {
+        color: $titleHoverColor;
+    }
+}
+
+/* 控制台按钮里的行内图标，与图标字体保持同样的视觉大小 */
+.voidicon-svg {
+    display: block;
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ===== 章节锚点一键复制（3.8.0）===== */
+.void-anchor-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-left: .4em;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: $fadeColor;
+    cursor: pointer;
+    vertical-align: middle;
+    opacity: 0;
+    transition: opacity $animationTime $animationTimingFunc, color $animationTime $animationTimingFunc,
+        background $animationTime $animationTimingFunc;
+    .theme-dark & {
+        color: $td-textColor-dark;
+    }
+    svg {
+        width: .95em;
+        height: .95em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    &:hover {
+        color: $titleHoverColor;
+        background: rgba(#000, .05);
+        .theme-dark & {
+            background: rgba(#fff, .06);
+        }
+    }
+    &.copied {
+        color: $titleHoverColor;
+        opacity: 1;
+    }
+}
+
+.articleBody h2:hover .void-anchor-btn,
+.articleBody h3:hover .void-anchor-btn,
+.articleBody h4:hover .void-anchor-btn,
+.articleBody h5:hover .void-anchor-btn,
+.void-anchor-btn:focus {
+    opacity: 1;
+}
+
+/* 触屏设备没有悬停，按钮常驻但压低存在感 */
+@media (hover: none) {
+    .void-anchor-btn {
+        opacity: .45;
     }
 }

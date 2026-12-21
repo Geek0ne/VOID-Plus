@@ -45,6 +45,14 @@ $setting = $GLOBALS['VOIDPlusSetting'];
             <div aria-label="展开或关闭文章目录" class="ctrler-item" id="toggle-toc">
                 <a target="_self" href="javascript:void(0);" style="margin-left: -2px" onclick="TOC.toggle()"><i class="voidicon-left"></i></a>
             </div>
+
+            <?php if($this->is('single')): ?>
+            <div aria-label="进入或退出专注阅读模式" class="ctrler-item" id="toggle-focus">
+                <a target="_self" href="javascript:void(0);" onclick="VOIDPlus_Focus.toggle();">
+                    <svg class="voidicon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
+                </a>
+            </div>
+            <?php endif; ?>
         </aside>
 
 

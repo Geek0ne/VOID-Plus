@@ -71,6 +71,7 @@ if(!Utils::isPjax()){
                                     <?php if($setting['VOIDPlusPlugin']): ?>
                                         <span class="word-count">+ <?php echo $this->wordCount; ?> 字</span>
                                     <?php endif; ?>
+                                    <?php echo Utils::revisionBadge((int)$this->cid); ?>
                                 </div>
 
                                 <?php if($this->fields->showfullcontent == '1'): ?>

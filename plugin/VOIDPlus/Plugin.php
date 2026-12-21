@@ -18,7 +18,7 @@ require_once('libs/Subscribe.php');
 
 class VOIDPlus_Plugin implements Typecho_Plugin_Interface
 {
-    public static $VERSION = 1.2;
+    public static $VERSION = 1.3;
 
     private static function hasColumn($table, $field) {
         $db = Typecho_Db::get();
@@ -136,6 +136,8 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
 
         /** 文章修订历史 */
         VOIDPlus_Revision::createTable();
+        // 累计修改次数统计表，与快照表配套
+        VOIDPlus_Revision::createStatsTable();
         // 快照必须在写库前抓旧正文，filter 回调要原样返回内容
         Typecho_Plugin::factory('Widget_Contents_Post_Edit')->write = array('VOIDPlus_Plugin', 'snapshotRevision');
         Typecho_Plugin::factory('Widget_Contents_Page_Edit')->write = array('VOIDPlus_Plugin', 'snapshotRevision');
@@ -427,6 +429,36 @@ class VOIDPlus_Plugin implements Typecho_Plugin_Interface
             return array('total' => 0, 'items' => array());
         }
         return VOIDPlus_Revision::getRevisions($cid, $limit);
+    }
+
+    /**
+     * 取某篇文章的累计修改次数
+     *
+     * 供主题在列表里显示「已更新 N 次」徽标。
+     *
+     * @param int $cid 文章 cid
+     * @return int
+     */
+    public static function getRevisionCount($cid)
+    {
+        if (!class_exists('VOIDPlus_Revision')) {
+            return 0;
+        }
+        return VOIDPlus_Revision::getCount($cid);
+    }
+
+    /**
+     * 批量取文章的累计修改次数
+     *
+     * @param array $cids 文章 cid 列表
+     * @return array cid => 修改次数
+     */
+    public static function getRevisionCounts(array $cids)
+    {
+        if (!class_exists('VOIDPlus_Revision')) {
+            return array();
+        }
+        return VOIDPlus_Revision::getCounts($cids);
     }
 
     /**

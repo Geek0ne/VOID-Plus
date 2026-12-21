@@ -480,3 +480,21 @@ section#index-list{
         }
     }
 }
+
+/* ===== 「已更新 N 次」徽标（3.8.0）===== */
+.rev-badge {
+    display: inline-block;
+    margin-left: .45em;
+    padding: 0 .5em;
+    border-radius: 2em;
+    font-size: .82em;
+    font-weight: normal;
+    line-height: 1.6;
+    letter-spacing: normal;
+    color: $fadeColor;
+    background: rgba(#000, .05);
+    .theme-dark & {
+        color: $td-textColor-dark;
+        background: rgba(#fff, .06);
+    }
+}

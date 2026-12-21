@@ -52,6 +52,7 @@ var VOIDPlus_Content = {
                     return false;
                 });
             });
+            VOIDPlus_TOC.init();
             // 检查目录
             if(window.innerWidth >= 1200) {
                 TOC.open();
@@ -228,6 +229,209 @@ var VOIDPlus_Content = {
     }
 };
 
+// 目录：当前章节高亮跟随滚动，章节标题旁可一键复制锚点链接。
+// tocbot 自带的滚动定位依赖标题的 offsetTop，祖先元素一旦有定位就会算偏，
+// 这里改用视口坐标自己算，结果更稳，也便于统一高亮样式。
+var VOIDPlus_TOC = {
+    headings: [],
+    links: [],
+    activeIndex: -1,
+    ticking: false,
+    bound: false,
+
+    init: function () {
+        var self = this;
+        this.headings = [];
+        this.links = [];
+        $('div.articleBody').find('h2, h3, h4, h5').each(function () {
+            self.headings.push(this);
+        });
+        $('.TOC .toc-link').each(function () {
+            self.links.push(this);
+        });
+        this.activeIndex = -1;
+        if (!this.headings.length) {
+            return;
+        }
+        this.addAnchorButtons();
+        if (!this.bound) {
+            this.bound = true;
+            window.addEventListener('scroll', function () {
+                self.request();
+            }, { passive: true });
+            window.addEventListener('resize', function () {
+                self.request();
+            });
+        }
+        this.update();
+    },
+
+    // 标题右侧加「复制链接」按钮
+    addAnchorButtons: function () {
+        var self = this;
+        $.each(this.headings, function (i, heading) {
+            if (!heading.id || $(heading).find('.void-anchor-btn').length > 0) {
+                return;
+            }
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'void-anchor-btn';
+            btn.setAttribute('aria-label', '复制本节链接');
+            btn.title = '复制本节链接';
+            btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                self.copyLink(heading, btn);
+            });
+            heading.appendChild(btn);
+        });
+    },
+
+    copyLink: function (heading, btn) {
+        var url = window.location.origin + window.location.pathname + '#' + heading.id;
+        var done = function () {
+            btn.classList.add('copied');
+            setTimeout(function () {
+                btn.classList.remove('copied');
+            }, 1600);
+            VOIDPlus.alert('本节链接已复制');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done, function () {
+                VOIDPlus_Content.copyFallback(url);
+                done();
+            });
+        } else {
+            VOIDPlus_Content.copyFallback(url);
+            done();
+        }
+    },
+
+    request: function () {
+        if (this.ticking) {
+            return;
+        }
+        this.ticking = true;
+        var self = this;
+        window.requestAnimationFrame(function () {
+            self.ticking = false;
+            self.update();
+        });
+    },
+
+    update: function () {
+        if (!this.headings.length) {
+            return;
+        }
+        // 视口内露出这个高度以内算作「当前章节」
+        var offset = 100;
+        var index = 0;
+        for (var i = 0; i < this.headings.length; i++) {
+            if (this.headings[i].getBoundingClientRect().top - offset <= 0) {
+                index = i;
+            } else {
+                break;
+            }
+        }
+        var doc = document.documentElement;
+        if ((window.pageYOffset || doc.scrollTop) + window.innerHeight >= doc.scrollHeight - 4) {
+            index = this.headings.length - 1;
+        }
+        this.setActive(index);
+    },
+
+    setActive: function (index) {
+        if (index === this.activeIndex) {
+            return;
+        }
+        this.activeIndex = index;
+        var link = this.links[index];
+        if (!link) {
+            return;
+        }
+        $.each(this.links, function (i, item) {
+            $(item).removeClass('is-active');
+        });
+        $(link).addClass('is-active');
+        this.revealLink(link);
+    },
+
+    // 高亮项滚出目录可视区时把它带回视野
+    revealLink: function (link) {
+        var toc = document.querySelector('.TOC');
+        if (!toc || toc.scrollHeight <= toc.clientHeight + 4) {
+            return;
+        }
+        var lr = link.getBoundingClientRect();
+        var tr = toc.getBoundingClientRect();
+        if (lr.top < tr.top) {
+            toc.scrollTop -= (tr.top - lr.top) + 8;
+        } else if (lr.bottom > tr.bottom) {
+            toc.scrollTop += (lr.bottom - tr.bottom) + 8;
+        }
+    }
+};
+
+// 专注阅读模式：目录让位、正文收窄居中并放大，状态记在浏览器本地。
+var VOIDPlus_Focus = {
+    KEY: 'voidplus_focus_mode',
+    enabled: false,
+    inited: false,
+
+    init: function () {
+        var self = this;
+        if (!this.inited) {
+            this.inited = true;
+            $(document).on('keydown', function (e) {
+                if (e.keyCode === 27 && self.enabled) {
+                    self.toggle();
+                }
+            });
+        }
+        this.sync();
+    },
+
+    // 按本地记录决定是否进入专注模式，只在文章页生效
+    sync: function () {
+        var want = false;
+        if ($('#void-reading-progress').length > 0) {
+            try {
+                want = (window.localStorage.getItem(this.KEY) === '1');
+            } catch (e) {
+                want = false;
+            }
+        }
+        this.apply(want, true);
+    },
+
+    apply: function (on, keepRecord) {
+        this.enabled = !!on;
+        if (on) {
+            document.documentElement.classList.add('void-focus-mode');
+        } else {
+            document.documentElement.classList.remove('void-focus-mode');
+        }
+        var btn = document.getElementById('toggle-focus');
+        if (btn) {
+            btn.classList.toggle('active', this.enabled);
+            var link = btn.querySelector('a');
+            if (link) {
+                link.setAttribute('aria-label', this.enabled ? '退出专注阅读模式' : '进入专注阅读模式');
+            }
+        }
+        if (!keepRecord) {
+            try {
+                window.localStorage.setItem(this.KEY, this.enabled ? '1' : '0');
+            } catch (e) {}
+        }
+    },
+
+    toggle: function () {
+        this.apply(!this.enabled, false);
+    }
+};
+
 // 阅读进度条：文章顶部一条渐变色线条，随滚动更新宽度。
 // 元素放在 PJAX 容器内，PJAX 切换页面时会随之增删；
 // 因此这里每次都按 id 重新取元素，不用缓存引用。
@@ -281,6 +485,7 @@ var VOIDPlus = {
         VOIDPlus_Ui.headroom();
 
         VOIDPlus_ReadingProgress.init();
+        VOIDPlus_Focus.init();
 
         VOIDPlus_Content.countWords();
         VOIDPlus_Content.parseTOC();
@@ -335,6 +540,7 @@ var VOIDPlus = {
         
         VOIDPlus_Ui.checkScrollTop();
         VOIDPlus_ReadingProgress.update();
+        VOIDPlus_Focus.sync();
         VOIDPlus_Content.countWords();
         VOIDPlus_Content.parseTOC();
         VOIDPlus_Content.parsePhotos();

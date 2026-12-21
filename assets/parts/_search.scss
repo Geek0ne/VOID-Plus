@@ -1,0 +1,111 @@
+/* ===== 全局搜索页（3.8.0）===== */
+.void-search {
+    margin-bottom: 1.5rem;
+}
+
+.void-search-box {
+    display: flex;
+    align-items: stretch;
+    gap: .5rem;
+    max-width: 40rem;
+    margin: 0 auto;
+
+    input {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: .7rem 1rem;
+        font-size: 1rem;
+        color: inherit;
+        background: none;
+        border: solid 2px rgba(#000, .12);
+        border-radius: 4px;
+        outline: none;
+        transition: border-color $animationTime $animationTimingFunc;
+        &::placeholder {
+            color: $fadeColor;
+        }
+        .theme-dark & {
+            border-color: rgba(#fff, .12);
+            &::placeholder {
+                color: $td-textColor-dark;
+            }
+        }
+        &:focus {
+            border-color: $titleHoverColor;
+        }
+    }
+
+    button {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: 0 1.1rem;
+        font-size: 1rem;
+        color: white;
+        background: $titleHoverColor;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: opacity $animationTime $animationTimingFunc;
+        &:hover {
+            opacity: .88;
+        }
+        i {
+            font-size: 1.05rem;
+        }
+    }
+}
+
+.void-search-meta {
+    margin-top: .8rem;
+    text-align: center;
+    font-size: .9rem;
+    color: $fadeColor;
+    .theme-dark & {
+        color: $td-textColor-dark;
+    }
+}
+
+.void-search-empty {
+    padding: 2.5rem 0 1rem;
+    text-align: center;
+    color: $fadeColor;
+    .theme-dark & {
+        color: $td-textColor-dark;
+    }
+    p {
+        margin: .4rem 0;
+    }
+}
+
+.void-search-suggest {
+    margin-top: 2rem;
+    h2 {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 1.2rem 0 .6rem;
+        color: $fadeColor;
+        .theme-dark & {
+            color: $td-textColor-dark;
+        }
+    }
+}
+
+.void-search-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    a {
+        display: inline-block;
+        padding: .2rem .7rem;
+        font-size: .9rem;
+        border-radius: 2em;
+        color: $titleHoverColor;
+        background: rgba(#2f9e44, .1);
+        transition: background $animationTime $animationTimingFunc;
+        &:hover {
+            background: rgba(#2f9e44, .2);
+        }
+    }
+}

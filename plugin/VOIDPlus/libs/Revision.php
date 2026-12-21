@@ -13,6 +13,12 @@ class VOIDPlus_Revision
     /** 每篇文章最多保留的快照数 */
     const KEEP = 10;
 
+    /** 累计修改次数统计表后缀 */
+    const STATS_TABLE = 'voidplus_revision_stats';
+
+    /** 单次请求内的计数缓存，同一篇文章不重复查库 */
+    private static $countCache = array();
+
     /**
      * 创建快照表
      */
@@ -96,6 +102,9 @@ class VOIDPlus_Revision
             'created' => time()
         )));
 
+        // 累计修改次数，快照条数会被裁掉，次数要单独记
+        self::bumpCount($cid);
+
         // 只保留最近若干个版本，避免快照表无限膨胀。
         // 这里不用 offset：MySQL 不接受没有 LIMIT 的裸 OFFSET。
         $ids = $db->fetchAll($db->select('rid')->from('table.voidplus_revisions')
@@ -134,10 +143,159 @@ class VOIDPlus_Revision
                 'author' => (int)$row['author']
             );
         }
-        // total 用于「修改过 N 次」，items 只回前 limit 条
+        // total 用于「修改过 N 次」，取累计的真实次数；items 只回前 limit 条
         return array(
-            'total' => count($items),
+            'total' => self::getCount($cid),
             'items' => array_slice($items, 0, max(1, (int)$limit))
         );
+    }
+
+    /**
+     * 创建累计修改次数统计表
+     *
+     * 快照表每篇文章只保留最近 KEEP 条，更早的版本会被裁掉，
+     * 因此「修改过多少次」没法从快照条数里数出来，必须单独计数。
+     */
+    public static function createStatsTable()
+    {
+        $db = Typecho_Db::get();
+        $prefix = $db->getPrefix();
+        $table = $prefix . self::STATS_TABLE;
+        $db->query('CREATE TABLE IF NOT EXISTS `' . $table . '` (
+            `cid` int unsigned not null,
+            `rev_count` int unsigned not null default 0,
+            `updated` int unsigned not null default 0,
+            primary key (`cid`)
+        ) default charset=utf8');
+        self::backfillStats();
+    }
+
+    /**
+     * 用已有快照回填统计表
+     *
+     * 老站点升级过来时快照表里已经存着历史，回填一次，
+     * 这些文章才不会在列表里显示成「更新 0 次」。
+     */
+    private static function backfillStats()
+    {
+        $db = Typecho_Db::get();
+        $prefix = $db->getPrefix();
+        $stats = $prefix . self::STATS_TABLE;
+        $revisions = $prefix . 'voidplus_revisions';
+        try {
+            if (count($db->fetchAll("SHOW TABLES LIKE '" . $revisions . "'")) === 0) {
+                return;
+            }
+            $db->query('INSERT IGNORE INTO `' . $stats . '` (`cid`, `rev_count`, `updated`)
+                SELECT `cid`, COUNT(*), MAX(`created`) FROM `' . $revisions . '` GROUP BY `cid`');
+        } catch (\Exception $e) {
+            error_log('[VOIDPlus] revision stats backfill failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * 累计一次修改
+     *
+     * @param int $cid 文章 cid
+     * @return void
+     */
+    public static function bumpCount($cid)
+    {
+        $cid = (int)$cid;
+        if ($cid <= 0) {
+            return;
+        }
+        $db = Typecho_Db::get();
+        $prefix = $db->getPrefix();
+        $table = $prefix . self::STATS_TABLE;
+        $now = time();
+        try {
+            $db->query('INSERT INTO `' . $table . '` (`cid`, `rev_count`, `updated`)
+                VALUES (' . $cid . ', 1, ' . $now . ')
+                ON DUPLICATE KEY UPDATE `rev_count` = `rev_count` + 1, `updated` = ' . $now);
+        } catch (\Exception $e) {
+            error_log('[VOIDPlus] revision stats bump failed: ' . $e->getMessage());
+        }
+        // 次数变了就丢掉缓存，同一请求里再读才不会拿到旧值
+        unset(self::$countCache[$cid]);
+    }
+
+    /**
+     * 批量取文章的累计修改次数
+     *
+     * @param array $cids 文章 cid 列表
+     * @return array cid => 修改次数
+     */
+    public static function getCounts(array $cids)
+    {
+        $ids = array();
+        foreach ($cids as $cid) {
+            $cid = (int)$cid;
+            if ($cid > 0) {
+                $ids[$cid] = $cid;
+            }
+        }
+        if (empty($ids)) {
+            return array();
+        }
+
+        $db = Typecho_Db::get();
+        $prefix = $db->getPrefix();
+        $stats = $prefix . self::STATS_TABLE;
+        $revisions = $prefix . 'voidplus_revisions';
+        $in = implode(',', $ids);
+
+        // 统计表记的是累计次数，快照表记的是留下的历史版本，
+        // 两者取较大值：统计表还没补齐的老站点也能给出正确的下限。
+        $sql = 'SELECT `cid`, MAX(`c`) AS `total` FROM ('
+            . 'SELECT `cid`, `rev_count` AS `c` FROM `' . $stats . '` WHERE `cid` IN (' . $in . ')'
+            . ' UNION ALL '
+            . 'SELECT `cid`, COUNT(*) AS `c` FROM `' . $revisions . '` WHERE `cid` IN (' . $in . ') GROUP BY `cid`'
+            . ') AS `t` GROUP BY `cid`';
+        try {
+            $rows = $db->fetchAll($sql);
+        } catch (\Exception $e) {
+            // 统计表还没建（老站点升级后没重新启用插件）：先建表再查一次
+            try {
+                self::createStatsTable();
+                $rows = $db->fetchAll($sql);
+            } catch (\Exception $e2) {
+                error_log('[VOIDPlus] revision stats query failed: ' . $e2->getMessage());
+                return array();
+            }
+        }
+
+        $counts = array();
+        foreach ($rows as $row) {
+            $counts[(int)$row['cid']] = (int)$row['total'];
+        }
+        foreach ($ids as $cid => $unused) {
+            if (!isset($counts[$cid])) {
+                $counts[$cid] = 0;
+            }
+            self::$countCache[$cid] = $counts[$cid];
+        }
+        return $counts;
+    }
+
+    /**
+     * 取单篇文章的累计修改次数
+     *
+     * @param int $cid 文章 cid
+     * @return int
+     */
+    public static function getCount($cid)
+    {
+        $cid = (int)$cid;
+        if ($cid <= 0) {
+            return 0;
+        }
+        if (isset(self::$countCache[$cid])) {
+            return self::$countCache[$cid];
+        }
+        $counts = self::getCounts(array($cid));
+        $count = isset($counts[$cid]) ? $counts[$cid] : 0;
+        self::$countCache[$cid] = $count;
+        return $count;
     }
 }

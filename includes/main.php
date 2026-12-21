@@ -189,6 +189,9 @@ $setting = $GLOBALS['VOIDPlusSetting'];
             #toggle-toc { display: block; }
             </style>
         <?php endif;?>
+        <style>
+        #toggle-focus { display: block; }
+        </style>
     </div>
     <!--评论区，可选-->
     <?php $this->need('includes/comments.php'); ?>

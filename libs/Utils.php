@@ -87,6 +87,41 @@ class Utils
     }
 
     /**
+     * 取某篇文章的累计修改次数
+     *
+     * 插件未安装或未启用时返回 0，主题据此隐藏「已更新 N 次」徽标。
+     *
+     * @param int $cid 文章 cid
+     * @return int
+     */
+    public static function getRevisionCount($cid)
+    {
+        static $pluginReady = null;
+        if ($pluginReady === null) {
+            $pluginReady = class_exists('VOIDPlus_Plugin');
+        }
+        if (!$pluginReady) {
+            return 0;
+        }
+        return (int)VOIDPlus_Plugin::getRevisionCount((int)$cid);
+    }
+
+    /**
+     * 「已更新 N 次」徽标
+     *
+     * @param int $cid 文章 cid
+     * @return string HTML，空串表示不显示
+     */
+    public static function revisionBadge($cid)
+    {
+        $count = self::getRevisionCount($cid);
+        if ($count <= 0) {
+            return '';
+        }
+        return '<span class="rev-badge" title="这篇文章被修改过 ' . $count . ' 次">已更新 ' . $count . ' 次</span>';
+    }
+
+    /**
      * PJAX判定
      * 
      * @return bool
