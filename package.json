@@ -23,7 +23,7 @@
     "gulp-sass": "^5.1.0",
     "gulp-uglify": "^3.0.2",
     "jsonfile": "^6.1.0",
-    "sass": "^1.105.1",
+    "sass": "^2.1.0",
     "pre-commit": "^1.2.2"
   }
 }
